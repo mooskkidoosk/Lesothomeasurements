@@ -331,10 +331,8 @@
 </div>
 
 <script>
-// ── Google Sheets integration ──────────────────────────────────────────────
-// When ready: paste your Apps Script web app URL below and uncomment the
-// fetch() call inside saveMeasurements().
-const GOOGLE_SHEET_URL = ''; // e.g. 'https://script.google.com/macros/s/ABC.../exec'
+// ── Formspree integration ──────────────────────────────────────────────────
+const FORMSPREE_URL = 'https://formspree.io/f/xrewekdl';
 
 // ── Guest list ─────────────────────────────────────────────────────────────
 const SEED_GUESTS = [
@@ -631,18 +629,24 @@ async function saveMeasurements(guestId){
 
   await saveSubmissions();
 
-  // ── Google Sheets notification (uncomment when GOOGLE_SHEET_URL is set) ──
-  // if(GOOGLE_SHEET_URL) {
-  //   fetch(GOOGLE_SHEET_URL, {
-  //     method: 'POST',
-  //     body: JSON.stringify({
-  //       name: guest.name,
-  //       chart: isMensChart(guest.name) ? 'mens' : 'womens',
-  //       measurements: values,
-  //       notes
-  //     })
-  //   }).catch(err => console.warn('Sheet sync failed:', err));
-  // }
+  // ── Formspree email notification ───────────────────────────────────────────
+  try {
+    const measurementLines = Object.entries(values)
+      .map(([k, v]) => `${k}: ${v}`)
+      .join('\n');
+    await fetch(FORMSPREE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: guest.name,
+        chart: isMensChart(guest.name) ? 'Mens chart' : 'Womens chart',
+        measurements: measurementLines,
+        notes: notes || 'None'
+      })
+    });
+  } catch(err) {
+    console.warn('Formspree notification failed:', err);
+  }
 
   renderProfile(guestId);
   const msg = document.getElementById('saved-msg');
