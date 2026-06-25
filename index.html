@@ -331,8 +331,8 @@
 </div>
 
 <script>
-// ── Formspree integration ──────────────────────────────────────────────────
-const FORMSPREE_URL = 'https://formspree.io/f/xrewekdl';
+// ── Google Sheets integration ──────────────────────────────────────────────
+const GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwYSEJXW6qFVTQuevI9U9Q_vHLEuuhNf_p3LbAzBxA3Y-SkiwGm0Ao9plS4dOrWQmIL/exec';
 
 // ── Guest list ─────────────────────────────────────────────────────────────
 const SEED_GUESTS = [
@@ -636,25 +636,20 @@ async function saveMeasurements(guestId){
 
   await saveSubmissions();
 
-  // ── Formspree email notification (only on complete submission) ─────────────
-  if(isComplete){
-    try {
-      const measurementLines = Object.entries(values)
-        .map(([k, v]) => `${k}: ${v}`)
-        .join('\n');
-      await fetch(FORMSPREE_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: guest.name,
-          chart: isMensChart(guest.name) ? 'Mens chart' : 'Womens chart',
-          measurements: measurementLines,
-          notes: notes || 'None'
-        })
-      });
-    } catch(err) {
-      console.warn('Formspree notification failed:', err);
-    }
+  // ── Google Sheets sync (every save, complete or partial) ───────────────────
+  try {
+    await fetch(GOOGLE_SHEET_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        name: guest.name,
+        chart: isMensChart(guest.name) ? 'Mens' : 'Womens',
+        measurements: values,
+        notes: notes || '',
+        complete: isComplete
+      })
+    });
+  } catch(err) {
+    console.warn('Google Sheets sync failed:', err);
   }
 
   renderProfile(guestId);
