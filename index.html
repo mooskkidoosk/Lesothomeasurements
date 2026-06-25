@@ -342,7 +342,7 @@ const SEED_GUESTS = [
   { id: 'guest_ross',    name: 'Ross',    design: '', designImage: '', designImages: [] },
   { id: 'guest_emily',   name: 'Emily',   design: '', designImage: 'https://mooskkidoosk.github.io/Lesothomeasurements/Emily.png', designImages: [] },
   { id: 'guest_olivia',  name: 'Olivia',  design: '', designImage: 'https://mooskkidoosk.github.io/Lesothomeasurements/Liv.png', designImages: [] },
-  { id: 'guest_shae',    name: 'Shae',    design: '', designImage: 'https://mooskkidoosk.github.io/Lesothomeasurements/Shae dress.png', designImages: [] },
+  { id: 'guest_shae',    name: 'Shay',    design: '', designImage: 'https://mooskkidoosk.github.io/Lesothomeasurements/Shae dress.png', designImages: [] },
   { id: 'guest_luke',    name: 'Luke',    design: '', designImage: '', designImages: ['https://mooskkidoosk.github.io/Lesothomeasurements/Luke shirt.jpg','https://mooskkidoosk.github.io/Lesothomeasurements/Luke Pants.jpg'] },
   { id: 'guest_cathy',   name: 'Cathy',   design: '', designImage: '', designImages: [] },
   { id: 'guest_kieran',  name: 'Kieran',  design: '', designImage: 'https://mooskkidoosk.github.io/Lesothomeasurements/Kiki.jpg', designImages: [] },
@@ -416,12 +416,33 @@ async function loadAll(){
   }catch(e){
     guests = SEED_GUESTS;
   }
-  try{
-    const s = await window.storage.get('submissions', true);
-    submissions = s ? JSON.parse(s.value) : {};
-  }catch(e){
+
+  // ── Load submissions from Google Sheet (source of truth) ──────────────────
+  try {
+    const res = await fetch(GOOGLE_SHEET_URL);
+    const sheetData = await res.json();
     submissions = {};
+    for (const [name, data] of Object.entries(sheetData)) {
+      const guest = guests.find(g => g.name === name);
+      if(guest) {
+        submissions[guest.id] = {
+          values: data.measurements,
+          notes: data.notes,
+          complete: data.complete,
+          submittedAt: data.submittedAt
+        };
+      }
+    }
+  } catch(e) {
+    // Fall back to local storage if sheet unavailable
+    try {
+      const s = await window.storage.get('submissions', true);
+      submissions = s ? JSON.parse(s.value) : {};
+    } catch(e2) {
+      submissions = {};
+    }
   }
+
   render();
 }
 
